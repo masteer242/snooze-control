@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Snooze Control</title>
+<meta name="claude:search" content="Snooze Control is a 3D co-op puzzle platform game for one, two or four players, in the spirit of walkie-talkie escape games. Tiny repair robots cross giant desks over five levels: an alarm clock, a toaster, a school bell, a science fair volcano and a football scoreboard. Each robot has different skills, so friends join with a room code and solve switches, hidden codes and pencil bridges together.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,600;1,700&display=swap">
+<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/"}}</script>
+<style>
+:root{color-scheme:dark;--navy:#0b142b;--ink:#eef1f4;--dim:#a9b4c9;--led:#4dff96;--bad:#ff8d78}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#05070d;color:var(--ink);font:500 18px/1.4 "Barlow Condensed","Arial Narrow",sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block}
+button,select,input{font:inherit;color:inherit}
+button{min-height:46px;padding:8px 20px;border:0;border-radius:6px;background:#22335f;font-weight:600;font-size:20px;cursor:pointer}
+button:hover{background:#2f467f}button.go{background:var(--led);color:#04210f}button.go:hover{background:#86ffb8}
+:focus-visible{outline:3px solid var(--led);outline-offset:3px}
+kbd{font:inherit;font-weight:700;background:var(--ink);color:var(--navy);border-radius:4px;padding:1px 8px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="view" aria-label="Game view"></canvas>
+
+<style>
+#load{position:fixed;inset:0;z-index:9;display:grid;place-content:center;gap:16px;text-align:center;background:var(--navy);transition:opacity .6s;padding:24px}
+#load.off{opacity:0;pointer-events:none}#load b{font-size:44px;line-height:1}#load div{width:min(320px,70vw);height:6px;background:#22335f;border-radius:3px;overflow:hidden;margin:auto}#bar{display:block;height:100%;width:3%;background:var(--led);transition:width .3s}
+</style>
+<div id="load"><b>Snooze Control</b><p>Setting out the desk</p><div><i id="bar"></i></div></div>
+
+<style>
+.hud{position:fixed;opacity:0;transition:opacity .3s;pointer-events:none;text-shadow:0 1px 5px #000c}
+.playing .hud{opacity:1}
+#time{top:18px;left:20px;display:flex;align-items:center;gap:14px}
+#clk{display:flex;gap:5px;background:#060a10e0;padding:9px 12px;border-radius:7px;transform:skewX(-5deg)}#clk svg{height:36px;fill:#4dff9614}#clk .on{fill:var(--led);filter:drop-shadow(0 0 3px #4dff9699)}#clk i{width:6px;margin:10px 1px;border-block:6px solid var(--led)}
+#time p{line-height:1.15;color:var(--dim)}#time p b{display:block;font-size:24px;color:var(--ink);font-variant-numeric:tabular-nums}
+.late #clk .on{fill:var(--bad);filter:none}.late #clk i{border-color:var(--bad)}.late #time b{color:var(--bad)}
+#parts{top:18px;right:20px;text-align:right}#tray{display:flex;gap:4px;list-style:none;padding:0}#tray li{width:34px;height:34px;opacity:.38;padding:4px}#tray svg{width:100%;fill:none;stroke:var(--ink);stroke-width:1.700;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #000)}
+#tray .got{opacity:1}#tray .fit{opacity:1;background:var(--led);border-radius:5px}#tray .fit svg{stroke:#04210f;filter:none}
+#toast{top:21%;left:50%;transform:translate(-50%,-8px);text-align:center;width:min(90vw,520px)}.playing #toast{opacity:0}.playing #toast.on{opacity:1;transform:translate(-50%,0);transition:.3s}#toast b{display:block;font-size:32px;line-height:1.1}#toast span{font-size:20px}#toast.bad b{color:var(--bad)}
+#prompt{bottom:13%;left:50%;transform:translateX(-50%);background:#0b142be8;border-radius:7px;padding:10px 18px;font-size:21px;font-weight:600;overflow:hidden;white-space:nowrap}.playing #prompt{opacity:0}.playing #prompt.on{opacity:1}#prompt i{position:absolute;left:0;bottom:0;height:5px;background:var(--led)}
+#marks{inset:0}.playing #marks{opacity:0}.playing #marks.on{opacity:1}#marks div{position:absolute;left:0;top:0;text-align:center;line-height:1.1;white-space:nowrap;background:#0b142bcc;border-radius:5px;padding:5px 9px;font-size:17px}#marks b{color:var(--led);display:block;font-weight:600}#m-clock b{color:var(--ink)!important}
+#keys{bottom:16px;left:20px;color:var(--dim);font-size:16px}#keys kbd{background:#dfe5ee2b;color:var(--ink);padding:0 6px}
+#stick,.tb{display:none}
+.touch #keys{display:none}.touch #stick.on{display:block;position:fixed;width:110px;height:110px;margin:-55px;border-radius:50%;background:#ffffff1a;border:2px solid #ffffff55;pointer-events:none}#stick i{position:absolute;inset:32px;border-radius:50%;background:#ffffffb0}
+.touch.playing .tb{display:block;position:fixed;border-radius:50%;width:74px;height:74px;min-height:0;padding:0;background:#22335fcc;font-size:19px;touch-action:none}
+#tj{right:22px;bottom:28px;width:88px!important;height:88px!important}#tu{right:122px;bottom:24px}#tq{right:34px;bottom:130px}#tp{right:16px;top:66px;width:58px!important;height:44px!important;border-radius:8px!important;font-size:16px!important}
+@media(max-width:720px){#time{top:10px;left:10px;gap:9px}#clk{padding:6px 8px}#clk svg{height:24px}#clk i{margin:5px 1px;border-block-width:5px}#parts{top:58px;left:10px;right:auto;text-align:left}#tray li{width:22px;height:24px;padding:2px}#tray{gap:1px}#count{font-size:15px}#time p{font-size:14px}#time p b{font-size:19px}#toast b{font-size:26px}#prompt{bottom:34%;font-size:18px}}
+</style>
+<div class="hud" id="time"><div id="clk" role="img"></div><p><b id="left">7:00</b><span id="until"></span></p></div>
+<div class="hud" id="parts"><ul id="tray"></ul><p id="count"></p><p id="lvn"></p><p id="role"></p></div>
+<div class="hud" id="eye"><svg viewBox="0 0 48 28" aria-hidden="true"><path d="M2 14Q24-8 46 14Q24 36 2 14z"/><circle cx="24" cy="14" r="7"/></svg><b id="eyet"></b></div>
+<div id="tags"></div><div class="hud" id="marks"></div><div class="hud" id="toast" role="status"></div><div class="hud" id="prompt"></div><div id="feed" role="log"></div>
+<form id="chat" hidden><input id="chatin" maxlength="80" autocomplete="off" placeholder="Message your crew, then Enter" aria-label="Message"></form>
+<p class="hud" id="keys"><kbd>WASD</kbd> move &nbsp;<kbd>Shift</kbd> run &nbsp;<kbd>Space</kbd> jump &nbsp;<kbd>E</kbd> use &nbsp;<kbd>Q</kbd> scan<span class="co"> &nbsp;<kbd>F</kbd> point &nbsp;<kbd>Enter</kbd> chat &nbsp;<kbd>1</kbd> to <kbd>6</kbd> quick calls</span> &nbsp;<kbd>Esc</kbd> menu</p>
+<div id="stick"><i></i></div><button class="tb" id="tj">Jump</button><button class="tb" id="tu">Use</button><button class="tb" id="tq">Scan</button><button class="tb" id="tp">Menu</button><button class="tb co" id="tc">Chat</button>
+
+<style>
+#eye{top:16px;left:50%;transform:translateX(-50%);text-align:center;font-size:20px;display:none}#eye.warn,#eye.look{display:block}#eye svg{width:58px;display:block;margin:auto;fill:none;stroke:var(--ink);stroke-width:3}#eye.warn svg circle{fill:#ffc04a}#eye.look{color:var(--bad)}#eye.look svg{stroke:var(--bad)}#eye.look svg circle{fill:var(--bad)}#eye.look b{font-size:34px;line-height:1}
+#lvn,#role{font-size:16px;color:var(--dim)}#role{color:var(--ink);font-weight:600}
+#tags{position:fixed;inset:0;pointer-events:none;overflow:hidden}.tag,.ping{position:absolute;left:0;top:0;text-align:center;white-space:nowrap;text-shadow:0 1px 4px #000}.tag b{color:var(--c);font-size:17px;background:#0b142bb0;border-radius:4px;padding:1px 8px}.tag span:not(:empty){display:block;background:var(--ink);color:var(--navy);border-radius:7px;padding:4px 11px;margin-bottom:4px;font-weight:600;text-shadow:none}.tag{display:flex;flex-direction:column-reverse;align-items:center}.tag[hidden]{display:none!important}
+.ping b{background:var(--led);color:#04210f;border-radius:5px;padding:2px 9px;text-shadow:none}.ping::after{content:"";display:block;margin:3px auto 0;width:0;border:9px solid transparent;border-top-color:var(--led);border-bottom:0}
+#feed{position:fixed;left:20px;bottom:56px;max-width:min(360px,70vw);pointer-events:none;text-shadow:0 1px 4px #000}#feed p{background:#0b142ba8;border-radius:5px;padding:3px 10px;margin-top:4px;width:fit-content;overflow-wrap:anywhere}
+#chat{position:fixed;left:50%;bottom:22%;transform:translateX(-50%);width:min(460px,90vw);z-index:4}#chat input{width:100%}
+input[type=text],#chatin{height:48px;background:#0b142bf2;color:var(--ink);border:2px solid #3b4f82;border-radius:6px;padding:0 14px;font-size:19px;-webkit-user-select:text;user-select:text}
+.co{display:none}.crew .co{display:inline}.touch.playing.crew #tc{display:block;right:16px;top:118px;width:58px;height:44px;border-radius:8px;font-size:16px}.touch.playing:not(.crew) #tc{display:none}
+#veil{position:fixed;inset:0;z-index:8;background:var(--navy);display:grid;place-content:center;padding:28px;text-align:center;opacity:0;pointer-events:none;transition:opacity .35s}#veil.on{opacity:1}#veil h2{margin-bottom:8px}#veil p{font-size:22px;max-width:30em}#vr{color:var(--led);margin-top:14px}
+</style>
+<div id="veil"><h2 id="vn"></h2><p id="vb"></p><p id="vr"></p></div>
+
+<style>
+.scr{position:fixed;inset:0;display:flex;align-items:center;opacity:0;visibility:hidden;transition:.35s;overflow:auto;touch-action:pan-y}
+.scr.on{opacity:1;visibility:visible}
+.scr>div{margin:auto 0;padding:24px clamp(18px,5vw,76px);width:min(100%,680px)}
+#title{background:linear-gradient(90deg,#060b1aee,#060b1ab0 42%,#0000 74%)}
+h1{font-size:clamp(50px,7.500vw,98px);line-height:.86;font-weight:700;letter-spacing:-.015em;margin-bottom:14px}h2{font-size:clamp(42px,6vw,66px);line-height:.95;margin-bottom:12px}
+.lead{font-size:21px;line-height:1.32;max-width:26em}
+fieldset{border:0;padding:0;margin:14px 0 4px;display:flex;flex-wrap:wrap;gap:6px}legend{color:var(--dim);margin-bottom:4px}
+fieldset label{position:relative;cursor:pointer}fieldset input{position:absolute;opacity:0;inset:0}fieldset span{display:block;padding:9px 14px;border-radius:6px;background:#1a284ddd;font-weight:600}fieldset input:checked+span{background:var(--ink);color:var(--navy)}fieldset input:focus-visible+span{outline:3px solid var(--led);outline-offset:2px}
+#mode{color:var(--ink);max-width:30em;min-height:2.8em}#levels{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}#levels button{min-height:42px;font-size:17px;padding:6px 12px;background:#1a284ddd}#levels .sel{background:var(--ink);color:var(--navy)}button:disabled{opacity:.42;cursor:default}
+#best{color:var(--dim);min-height:1.4em;margin-top:6px}.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+#pause,#end,#lobby{background:#060b1ad0}#end{background:linear-gradient(90deg,#060b1af0,#060b1aa0 45%,#0000 80%)}
+.opt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.300fr);gap:6px 18px;align-items:center;margin-top:8px}.opt input[type=range]{width:100%;height:40px;accent-color:var(--led)}select{min-height:44px;background:#22335f;border:0;border-radius:6px;padding:0 12px;width:100%}.opt input[type=checkbox]{width:26px;height:26px;margin:9px 0;accent-color:var(--led)}
+dl{margin-top:18px}dl div{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-top:1px solid #ffffff2b;font-size:20px}dt{color:var(--dim)}dd{margin:0;font-weight:700;text-align:right}
+#lobby>div{width:min(100%,760px)}#lobby input{width:100%}.two{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}#lcode{font-size:62px;line-height:1;letter-spacing:.09em;color:var(--led);-webkit-user-select:text;user-select:text}.sub{color:var(--dim)}
+#seats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:16px 0}.seat{text-align:left;display:flex;flex-direction:column;gap:3px;padding:12px 14px;background:#16224a;font-size:17px;font-weight:500;line-height:1.25}.seat b{font-size:23px;color:var(--c);filter:brightness(1.5)}.seat i{font-style:normal;font-weight:700;margin-top:auto;padding-top:6px}.seat.mine{outline:3px solid var(--led)}.seat:disabled{opacity:1}
+#lset{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}#lmsg{min-height:1.4em;margin-top:8px;color:var(--led)}
+#pad{background:#060b1a99;justify-content:center}#pad>div{width:min(100%,430px);background:var(--navy);border-radius:14px;padding:22px;margin:auto}#slots{display:flex;gap:8px;justify-content:center;background:#9fc3a8;border-radius:7px;padding:10px;margin:8px 0 14px}#slots i{width:48px;height:48px;border-bottom:3px solid #17223f}#slots canvas{width:100%}#slots.no{background:#e69a8a}#slots.ok{background:#6dffab}#syms{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.sym{background:#dfe3ea;padding:4px;min-height:74px}.sym:hover{background:#fff}.sym canvas{width:58px;height:58px}#padtip{color:var(--dim)}
+@media(max-width:720px){#title{background:linear-gradient(0deg,#060b1af7 46%,#060b1a90 80%,#0000)}#title>div{margin:auto 0 0}.lead{font-size:18px}h1{margin-bottom:8px}#feed{left:10px;bottom:auto;top:128px}#slots i{width:38px;height:38px}#eye{top:104px}}
+@media(max-height:640px){h1{font-size:46px;margin-bottom:6px}.scr>div{padding-block:10px}fieldset{margin:8px 0 2px}.lead{font-size:17px}.row{margin-top:8px}#mode{min-height:0}}
+</style>
+<section class="scr on" id="title"><div>
+  <h1>Snooze Control</h1>
+  <p class="lead">You are a 2.2 cm repair robot. Five shifts, five giant desks, and a lot of people who must never look round.</p>
+  <fieldset><legend>Who is playing?</legend><label><input type="radio" name="size" value="1" checked><span>Solo</span></label><label><input type="radio" name="size" value="2"><span>Pair</span></label><label><input type="radio" name="size" value="4"><span>Crew of four</span></label></fieldset>
+  <p id="mode"></p>
+  <fieldset><legend>Difficulty</legend><label><input type="radio" name="diff" value="heavy"><span>Relaxed</span></label><label><input type="radio" name="diff" value="normal" checked><span>Normal</span></label><label><input type="radio" name="diff" value="light"><span>Hard</span></label></fieldset>
+  <div id="levels"></div><p id="best"></p>
+  <div class="row"><button class="go" id="play">Start</button><button id="cont" hidden>Continue</button><button id="join" hidden>Join with a code</button></div>
+</div></section>
+<section class="scr" id="lobby"><div>
+  <div id="lout"><h2>Play together</h2><p class="sub"><label for="lname">Your name</label></p><input type="text" id="lname" maxlength="14" autocomplete="off"><div class="row"><button class="go" id="lhost">Open a new room</button></div><p class="sub" style="margin-top:18px"><label for="lcodein">Or type a friend’s code</label></p><div class="two"><input type="text" id="lcodein" maxlength="5" autocomplete="off" autocapitalize="characters" placeholder="Five letters"><button id="ljoin">Join</button></div></div>
+  <div id="lin" hidden><p class="sub">Room code</p><div class="row" style="margin-top:0"><b id="lcode"></b><button id="lcopy">Copy invite link</button></div><p class="sub" id="ltip"></p><div id="seats"></div>
+    <div id="lset"><div><label for="lsize">Crew</label><select id="lsize"><option value="2">Pair</option><option value="4">Crew of four</option></select></div><div><label for="llev">Level</label><select id="llev"></select></div><div><label for="ldiff">Difficulty</label><select id="ldiff"><option value="heavy">Relaxed</option><option value="normal">Normal</option><option value="light">Hard</option></select></div></div><p id="lwait"></p>
+    <div class="row"><button class="go" id="lstart">Start</button><button id="lleave">Leave room</button></div></div>
+  <p id="lmsg" role="status"></p><div class="row"><button id="lback">Main menu</button></div>
+</div></section>
+<section class="scr" id="pad"><div><p id="padtip"></p><div id="slots"></div><div id="syms"></div><div class="row"><button id="padc">Clear</button><button id="padx">Close</button></div></div></section>
+<section class="scr" id="pause"><div>
+  <h2 id="pn">Standby</h2><p class="sub" id="pcode"></p>
+  <div class="opt"><label for="oq">Graphics</label><select id="oq"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select>
+    <label for="ob">Brightness</label><input id="ob" type="range" min="0.6" max="2.2" step=".05"><label for="ov">Sound</label><input id="ov" type="range" min="0" max="1" step=".05"><label for="om">Music</label><input id="om" type="range" min="0" max="1" step=".05">
+    <label for="os">Look speed</label><input id="os" type="range" min=".3" max="2.500" step=".1"><label for="oi">Invert up and down</label><input id="oi" type="checkbox"></div>
+  <div class="row"><button class="go" id="resume">Resume</button><button id="restart">Restart level</button><button id="quit">Main menu</button></div>
+</div></section>
+<section class="scr" id="end"><div><h2 id="eh"></h2><p class="lead" id="ep"></p><dl id="es"></dl><div class="row"><button class="go" id="again">Play again</button><button id="menu">Main menu</button></div></div></section>
+<script type="module" src="./js/main.js"></script>
+</body></html>
