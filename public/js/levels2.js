@@ -5,7 +5,8 @@ import { V, E } from './kit.js';
 import { S } from './state.js';
 import { stage, machine, steps, chair, bench } from './levels.js';
 import { sushi, cheat, mixing, cities, growth, doses, winds, planets, hours, tunes } from './riddles.js';
-const X = Math.PI / 2, PI = Math.PI, T = (h, n, l) => ({ heavy: h, normal: n, light: l });
+const X = Math.PI / 2, PI = Math.PI;
+export const T = (h, n, l) => ({ heavy: h, normal: n, light: l });
 
 export const META = [
   { id: 'sushi', n: 'Order Up', goal: 'the sushi train', time: T(1800, 1380, 1000), start: 18, until: 'until the doors open', brief: 'Conveyor belts everywhere. Get the sushi train moving before the doors open.', win: ['Bon appétit', 'The plates went round, the chef bowed to nobody in particular, and the prawns were excellent.'], lose: 'The doors opened and nothing was going round.', noise: 'The chef looked up', watch: 30 },
@@ -21,7 +22,7 @@ export const META = [
 ];
 
 // ---------- shared shorthand
-function room(scene, M, q, N, rnd, o) { const s = stage(scene, M, q, N, rnd, o), { K, A, W } = s, H = {}; H.uv = N > 1;
+export function room(scene, M, q, N, rnd, o) { const s = stage(scene, M, q, N, rnd, o), { K, A, W } = s, H = {}; H.uv = N > 1;
   H.block = (x, y = 24, c = 0x1b3580) => K.solid(x, y, -31.5, 5, 3, 14, M.lacquer(c), { r: 0.4 });
   H.tables = (l, m) => { for (const [a, b, z0 = -38, z1 = 24] of l) K.table(a, b, z0, z1, m, true); };
   H.reach = (l) => { for (const [n, ...p] of l) W.routes.push([n, p]); };
@@ -33,7 +34,7 @@ function room(scene, M, q, N, rnd, o) { const s = stage(scene, M, q, N, rnd, o),
   H.sheet = (w, h, bg, fg, lines, x, y, z, ry = 0, rx = 0) => { K.add(K.rbox(w + 0.8, h + 0.8, 0.6, 0.2, 12), M.walnut, x, y, z - 0.35, rx, ry); return K.text(w, h, bg, fg, lines, x, y, z, ry, rx); };
   H.spin = (g, f) => { K.R.add(g); W.dyn.add(g); W.ups.push(f); return g; };
   return { K, A, W, H, ...K }; }
-const jingle = (n, dt = 0.18, type = 'triangle') => (e, p, s) => n.forEach((f, i) => { const t = 0.8 + i * dt; if (e > t && p <= t) s.tone(f, 0.7, 0.13, { type, wet: 0.5 }); });
+export const jingle = (n, dt = 0.18, type = 'triangle') => (e, p, s) => n.forEach((f, i) => { const t = 0.8 + i * dt; if (e > t && p <= t) s.tone(f, 0.7, 0.13, { type, wet: 0.5 }); });
 
 // ---------------------------------------------------------------- 11. sushi bar: conveyor belts
 function sushiL(scene, M, q, N, rnd) {

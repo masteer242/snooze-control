@@ -53,6 +53,9 @@ export class Sound {
   note(i = 0) { this.tone([392, 523, 659, 784][i] || 440, 0.4, 0.13, { type: 'triangle', wet: 0.5 }); }
   key(i = 0) { const f = 261.6 * Math.pow(2, [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19][i % 12] / 12); this.tone(f, 1.3, 0.2, { type: 'triangle', wet: 0.5 }); this.tone(f * 2, 0.8, 0.06, { wet: 0.5 }); this.noise(0.02, 0.05, 2400); }
   buzz() { this.tone(130, 0.35, 0.12, { type: 'square', to: 110 }); }
+  thump(i = 0) { this.tone([92, 92, 138][i] || 92, 0.16, 0.2, { to: 46 }); this.noise(0.04, 0.09, i === 2 ? 5200 : 7800, { type: 'highpass' }); }
+  gust() { this.noise(2.6, 0.26, 420, { q: 0.7, to: 900, a: 0.5, wet: 0.4 }); this.noise(2.2, 0.12, 1500, { q: 2, to: 700, a: 0.7 }); }
+  boom(i = 0) { this.tone(90, 0.7, 0.3, { to: 32, wet: 0.7 }); this.noise(0.6, 0.22, 700 + i * 300, { q: 0.6, to: 200, wet: 0.7 }); for (let k = 0; k < 7; k++) this.noise(0.03, 0.07, 3000 + k * 300, { q: 3, at: 0.35 + k * 0.07, wet: 0.6 }); }
   warn() { for (const i of [0, 1]) this.tone(587, 0.16, 0.08, { type: 'triangle', at: i * 0.22, wet: 0.5 }); }
   alert() { this.tone(988, 0.5, 0.1, { type: 'triangle', wet: 0.6 }); this.tone(1047, 0.5, 0.07, { type: 'triangle', wet: 0.6 }); }
   bird() { if (!this.c) return; const b = 2600 + Math.random() * 1400; for (let i = 0; i < 2 + Math.random() * 4; i++) this.tone(b * (1 + Math.random() * 0.25), 0.09, 0.013, { to: b * 0.8, at: i * 0.13, wet: 0.9 }); }

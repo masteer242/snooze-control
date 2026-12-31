@@ -141,5 +141,5 @@ export function makeKit(scene, M, o = {}) {
     const ty = Math.round(focus.y / 6) * 6; moon.target.position.set(Math.round(focus.x / 4) * 4, ty, Math.round(focus.z / 4) * 4); moon.position.copy(moon.target.position).add(tmp.set(74, 78 - d2 * 22, -62));
   };
   if (o.day) { fill.intensity = 420; upper.intensity = 620; W.day = 1; upper.color.set(0xe4ecff); scene.fog.color.set(0x54637c); } else scene.fog.color.set(0x0a1122);
-  return { W, R, add, rbox, cy, solid, shelf, book, upright, pencil, launcher, puddle, rod, lampAt, pad, carAt, marble, coin, cylS, lathe, text, table, cN, cG, cW, cK, moon, hemi, room, fill, upper, wallM };
+  const K = W.K = { W, R, add, rbox, cy, solid, shelf, book, upright, pencil, launcher, puddle, rod, lampAt, pad, carAt, marble, coin, cylS, lathe, text, table, cN, cG, cW, cK, moon, hemi, room, fill, upper, wallM }; return K;
 }

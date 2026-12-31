@@ -4,6 +4,7 @@ import { label } from './tex.js';
 import { boxC, cylC, sdf, hit } from './physics.js';
 import { V, E } from './kit.js';
 import { S, SYM, drawSym } from './state.js';
+import { extend } from './puzzle3.js';
 const X = Math.PI / 2, UP = V(0, 1, 0), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const tmp = V();
 
@@ -131,5 +132,6 @@ export function makeDevices(K, M, rnd) {
   A.hunt = (id, at) => { const ms = at.map(([x, y, z], i) => { const g = grp(x, y + 1.3, z), m = M.brass; add(new THREE.TorusGeometry(0.62, 0.2, 10, 28), m, 0, 0, 0, 0, 0, 0, g); for (let k = 0; k < 8; k++) box(g, 0.28, 0.3, 0.3, m, Math.cos(k * 0.785) * 0.9, Math.sin(k * 0.785) * 0.9, 0, 0.04, 0, 0, k * 0.785); const h = add(new THREE.SphereGeometry(0.3, 16, 12), led(0x35ff86), 0, 0, 0, 0, 0, 0, g); h.castShadow = false; return { g, x, y, z, f: `${id}.${i}` }; }); const left = () => ms.filter(m => !S.has(m.f)).length; D.push({ kind: 'hunt', id, at, done: () => true, step(me) { if (S.has(id)) return; for (const m of ms) if (!S.has(m.f) && Math.hypot(me.pos.x - m.x, me.pos.y - m.y, me.pos.z - m.z) < 2) { S.add(m.f); W.say?.('pickup', me.pos, ms.length - left()); const n = left(); if (n) W.toast?.(`Gear ${ms.length - n} of ${ms.length}`, 'Find them all to open a glass dome.', 2.5); else S.add(id); } } }); up((dt, t) => ms.forEach((m, i) => { m.g.visible = !S.has(m.f); m.g.rotation.y = t * 1.8 + i; m.g.position.y = m.y + 1.4 + Math.sin(t * 2 + i) * 0.15; })); };
   // Low gravity: long, floaty jumps inside the marked area.
   A.lowg = (x0, x1, z0, z1, top = 26) => { const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, n = 160, a = new Float32Array(n * 3), ge = new THREE.BufferGeometry(); for (let i = 0; i < n; i++) a.set([x0 + Math.random() * (x1 - x0), Math.random() * 18, z0 + Math.random() * (z1 - z0)], i * 3); ge.setAttribute('position', new THREE.BufferAttribute(a, 3)); const u = { T: { value: 0 } }, pt = new THREE.Points(ge, new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'uniform float T;varying float a;void main(){vec3 p=position;p.y=mod(p.y+T*.8,18.);p.x+=sin(T*.4+p.z)*1.2;a=sin(p.y/18.*3.14);vec4 m=modelViewMatrix*vec4(p,1.);gl_PointSize=clamp(110./-m.z,1.5,8.);gl_Position=projectionMatrix*m;}', fragmentShader: 'varying float a;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(.6,.65,1.,1.)*smoothstep(.5,.05,d)*a*.6;}' })); pt.userData.keep = 1; R.add(pt); W.dyn.add(pt); up((dt, t) => { u.T.value = t; }); void cx; void cz; let told = 0; W.steps.push((dt, me) => { if (me.pos.x < x0 || me.pos.x > x1 || me.pos.z < z0 || me.pos.z > z1 || me.pos.y > top) return; if (!me.grounded && !me.launch) me.vel.y += 27 * dt; if (!told) { told = 1; W.toast?.('Low gravity', 'You can jump much further in here.', 3); } }); };
+  extend(A, { K, M, rnd, W, R, D, S, codes, add, rbox, cy, led, grp, up, box, label2, hitBy, GO, BAD, NO });
   return A;
 }

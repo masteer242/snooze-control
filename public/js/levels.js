@@ -7,9 +7,11 @@ import { makeDevices } from './puzzle.js';
 import { bedroom, CLOCK } from './bedroom.js';
 import { spellings, phone, shirts, tunes, elements, oven } from './riddles.js';
 import { PARTS as CPARTS, partMesh } from './clock.js';
-import { Human, PEOPLE } from './human.js';
+import { person, setScene } from './people.js';
 import { S } from './state.js';
 import { META, BUILD } from './levels2.js';
+import { META3, BUILD3 } from './levels3.js';
+import { META4, BUILD4 } from './levels4.js';
 const X = Math.PI / 2, UP = V(0, 1, 0), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 
 export const LEVELS = [
@@ -23,7 +25,7 @@ export const LEVELS = [
   { id: 'library', n: 'Quiet, Please', goal: 'the returns machine', time: { heavy: 1560, normal: 1170, light: 840 }, start: 21, until: 'until lock-up', brief: 'Lights out in the library. Mend the returns machine without a sound.', win: ['Not overdue', 'Four hundred late books went back overnight. The librarian suspects a miracle.'], lose: 'The librarian locked up with the machine in pieces.', noise: 'The librarian said shh', watch: 24 },
   { id: 'railway', n: 'Main Line', goal: 'the signal box', time: { heavy: 1620, normal: 1230, light: 900 }, start: 15, until: 'until the open day', brief: 'Ride the trays, dodge the arms, and get the model railway running.', win: ['All aboard', 'The little express left on time for the first time in thirty years.'], lose: 'The open day opened to a railway standing still.', noise: 'The railwayman turned round', watch: 28 },
   { id: 'final', n: 'Final Bell', goal: 'the tower clock', time: { heavy: 1800, normal: 1380, light: 1020 }, start: 24, until: 'until midnight', brief: 'Everything you have learnt, one last clock. It has to strike at midnight.', win: ['Shift over', 'Twelve strikes, dead on midnight. Every clock in town is right because of you.'], lose: 'Midnight passed and the tower said nothing.', noise: 'The headteacher looked up', watch: 23 },
-  ...META,
+  ...META, ...META3, ...META4,
 ];
 const MISC = { // the loose parts of the later levels
   fuse: ['Fuse', (g, a, M) => { a(cyl(0.45, 0.45, 2, 24), M.glassy, 0, 0, 0, 0, 0, X); for (const s of [-1, 1]) a(cyl(0.55, 0.55, 0.7, 28), M.steel, s * 1.1, 0, 0, 0, 0, X); a(cyl(0.05, 0.05, 2, 8), M.steel, 0, 0, 0, 0, 0, X); }, '<path d="M2 12h4M18 12h4"/><rect x="6" y="8" width="12" height="8" rx="2"/><path d="M6 12h12"/>'],
@@ -45,12 +47,12 @@ export const iconOf = (lv, id) => LEVELS[lv].id === 'bedroom' ? null : MISC[id][
 function part(kind, M) { M.glassy ||= new THREE.MeshPhysicalMaterial({ color: 0xcfe4ee, transparent: true, opacity: 0.4, roughness: 0.03, clearcoat: 1, envMapIntensity: 2.2 }); const g = new THREE.Group(); MISC[kind][1](g, (geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true; g.add(o); }, M); return g; }
 
 export function buildLevel(i, scene, M, q, N, rnd) {
-  const L = LEVELS[i], W = { bedroom: bedroomL, kitchen, office, lab, hall, itroom, music, library, railway, final, ...BUILD }[L.id](scene, M, q, N, rnd); W.L = L; W.finish(); return W;
+  const L = LEVELS[i], W = { bedroom: bedroomL, kitchen, office, lab, hall, itroom, music, library, railway, final, ...BUILD, ...BUILD3, ...BUILD4 }[L.id](scene, M, q, N, rnd); W.L = L; setScene(W, M, q, L.id); W.finish(); return W;
 }
 // shared scaffolding for the four later levels
 export function stage(scene, M, q, N, rnd, o) { const K = makeKit(scene, M, o), A = makeDevices(K, M, rnd), W = K.W; W.launchers.length = 0;
   W.addPart = (kind, x, y, z, where, role, lock) => { W.parts.push({ id: kind, name: MISC[kind][0], where, at: [x, y, z], mesh: () => part(kind, M), icon: MISC[kind][2], role }); if (lock) A.dome(kind, lock); };
-  W.person = (who, at, look, scale) => { const h = W.human = new Human(PEOPLE[who], q); h.root.position.copy(at); h.root.rotation.y = Math.PI; if (scale) h.root.scale.setScalar(scale); K.R.add(h.root); W.dyn.add(h.root); W.keep = h.root; W.wake = false; W.looking = false; const p0 = h.pose, eye = V(); W.humanAt = at.clone().setY(at.y + (/sit|doze/.test(p0) ? 74 : 122)); W.ups.push((dt, t, me) => { const see = W.looking || W.wake; h.set(W.wake || (see && p0 === 'doze') ? (p0 === 'doze' ? 'sitdesk' : p0) : p0); h.update(dt, see ? eye.copy(me.pos) : look, p0 === 'doze' && !see ? 1 : 0); K.room.intensity += ((W.wake ? 260 : 0) - K.room.intensity) * Math.min(1, dt * 4); }); return h; };
+  W.person = (who, at, look, scale) => person(K, M, q, who, at, look, scale);
   W.goalBox = (x, z, slots, r = 12) => { const g = new THREE.Group(); g.position.set(x, 0, z); K.R.add(g); W.dyn.add(g); const S2 = {}; for (const k in slots) { const s = new THREE.Group(); s.position.set(...slots[k]); s.scale.setScalar(slots[k][3] || 0.8); s.rotation.set(slots[k][4] || 0, 0, 0); g.add(s); S2[k] = s; } const pop = []; W.goal = { p: V(x, 0, z), r, g, slots: S2, fit(id) { if (S2[id].children.length) return; const m = part(id, M); S2[id].add(m); pop.push([m, 1]); } }; W.goalAt = V(x, 8, z); W.ups.push(dt => { for (const p of pop) if (p[1] > 0) { p[1] = Math.max(0, p[1] - dt * 3); p[0].scale.setScalar(1 + Math.sin(p[1] * Math.PI) * 0.4); } }); return g; };
   return { K, A, W }; }
 export const chair = (K, M, x, z, y = -28) => { const { add, rbox, cy, rod } = K; add(rbox(46, 5, 44, 2, 8, 4), M.cloth(0x2b3a5e), x, y, z); add(rbox(44, 46, 5, 2, 8, 4), M.cloth(0x2b3a5e), x, y + 34, z + 23, 0.1); add(cy(2.2, 2.2, 40, 20), M.darkSteel, x, y - 22, z); for (let i = 0; i < 5; i++) rod(V(x, -66, z), V(x + Math.cos(i * 1.257) * 26, -71, z + Math.sin(i * 1.257) * 26), 1.6, M.darkSteel); };
@@ -194,7 +196,7 @@ export function machine(K, M, W, A, x, z, o) {
   const { add, rbox, cy } = K, ids = W.parts.map(p => p.id), w = Math.max(24, ids.length * 3.1 + 2), sl = {}; ids.forEach((id, i) => { sl[id] = [-(ids.length - 1) * 1.5 + i * 3, 3.2, 4.2, 0.62]; }); const g = W.goalBox(x, z, sl, 14); add(rbox(w, o.h || 17, 6, 0.7, 24), o.mat || M.darkSteel, 0, (o.h || 17) / 2, 0, 0, 0, 0, g); add(rbox(w - 2, 3.8, 0.5, 0.2, 20), M.plastic(0x141a2a, 0.5), 0, 3.2, 3, 0, 0, 0, g); W.cols.push(boxC(x, (o.h || 17) / 2, z, w, o.h || 17, 6, null, { mat: 'metal' }));
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 200; const c = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; const scr = new THREE.MeshBasicMaterial({ map: tex }); add(new THREE.PlaneGeometry(w - 3, 9.6), scr, 0, 11, 3.1, 0, 0, 0, g).castShadow = false; let shown = ''; const draw = (on, t) => { if (shown === on + t) return; shown = on + t; c.fillStyle = on ? '#0a2a18' : '#05080c'; c.fillRect(0, 0, 512, 200); c.textAlign = 'center'; c.fillStyle = on ? '#4dff96' : '#24303c'; c.font = '700 92px "Barlow Condensed",sans-serif'; c.fillText(t, 256, 132, 480); tex.needsUpdate = true; };
   W.ups.push(() => { const e = W.winT || 0, on = e > 0.6; scr.color.setScalar(on ? 2.1 : 1); draw(on, on ? o.on[Math.min(o.on.length - 1, Math.floor((e - 0.6) / 1.1))] : o.off); if (e > 3.6) W.wake = true; }); for (const s of [-1, 1]) add(cy(0.5, 0.5, 1.4, 20), M.brass, s * (w / 2 - 2), (o.h || 17) + 0.5, 0, 0, 0, 0, g); W.goalCam = [V(x - 8, 13, z + 34), V(x, 9, z)];
-  A.lever('l1', o.l1[0], o.l1[1], 0, 7, `to hold ${o.sw[0]}`); A.lever('l2', o.l2[0], o.l2[1], 0, 7, `to hold ${o.sw[1]}`); W.final = { levers: ['l1', 'l2'], tip: `Hold ${o.sw[0]} and ${o.sw[1]} at the same time` }; W.winCam = [V(x, 22, -20), V(0, 14, 150)]; W.sfx = o.sfx || ((e, p, s) => { if (e > 0.6 && p <= 0.6) s.fit(); if (e > 1.6 && p <= 1.6) s.pickup(5); if (e > 3 && p <= 3) s.pickup(7); }); return g;
+  if (o.l1) { A.lever('l1', o.l1[0], o.l1[1], 0, 7, `to hold ${o.sw[0]}`); A.lever('l2', o.l2[0], o.l2[1], 0, 7, `to hold ${o.sw[1]}`); W.final = { levers: ['l1', 'l2'], tip: `Hold ${o.sw[0]} and ${o.sw[1]} at the same time` }; } else W.final = { text: o.sw[0], time: 2, tip: o.sw[0] }; W.winCam = [V(x, 22, -20), V(0, 14, 150)]; W.sfx = o.sfx || ((e, p, s) => { if (e > 0.6 && p <= 0.6) s.fit(); if (e > 1.6 && p <= 1.6) s.pickup(5); if (e > 3 && p <= 3) s.pickup(7); }); return g;
 }
 export const steps = (K, M, x, z, list) => { let y = 0; for (const [w, h, d, c, dx = 0, dz = 0] of list) { K.solid(x + dx, y, z + dz, w, h, d, typeof c === 'number' ? M.lacquer(c) : c, { r: 0.4 }); y += h; } return y; };
 
