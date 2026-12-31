@@ -123,7 +123,7 @@ export function makeKit(scene, M, o = {}) {
   const table = (x0, x1, z0, z1, mat, legs = true) => { const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; solid(cx, -3.5, cz, w, 3.5, d, mat, { r: 0.6, uv: 60, seg: 5 }); if (legs) { add(rbox(w - 5, 8, d - 5, 0.4, 60), mat, cx, -7.5, cz); for (const x of [x0 + 4, x1 - 4]) for (const z of [z0 + 4, z1 - 4]) add(rbox(4, 70, 4, 0.5, 60), mat, x, -39, z); } else add(rbox(w - 3, 69, d - 3, 0.6, 60), mat, cx, -38.5, cz); };
   W.dyn = new Set(); W.ups = [];
   W.finish = () => { mergeStatic(R, new Set([...W.dyn, ...(W.car ? [W.car.g] : []), ...W.launchers.map(l => l.band), ...W.marbles.map(m => m.m)])); if (W.car) mergeRigid(W.car.g); for (const d of W.dyn) mergeRigid(d); };
-  const tmp = V(), car0 = { };
+  const tmp = V();
   W.step = (dt, player, ev) => { const car = W.car; if (car) {
     if (car.turn > 0) { car.turn -= dt; const k = 1 - Math.max(0, car.turn) / 0.9; car.yaw = (car.dir > 0 ? Math.PI : 0) + Math.PI * (k * k * (3 - 2 * k)); car.vel.set(0, 0, 0); } else { car.x += car.dir * 10 * dt; car.vel.set(car.dir * 10, 0, 0); car.yaw = car.dir > 0 ? 0 : Math.PI; if (car.x > car.x1 || car.x < car.x0) { car.x = Math.max(car.x0, Math.min(car.x1, car.x)); car.dir *= -1; car.turn = 0.9; ev('carturn'); } }
     car.g.position.set(car.x, 0, car.z); car.g.rotation.y = -car.yaw; car.col.c.set(car.x, 1.75, car.z); car.col.q.setFromAxisAngle(UP, -car.yaw); car.col.iq.copy(car.col.q).invert(); for (const w of car.w) w.rotation.z -= car.turn > 0 ? 0.03 : 10 * dt / 0.85; }
@@ -137,7 +137,7 @@ export function makeKit(scene, M, o = {}) {
   };
   W.frame = (dt, t, dawn, focus) => {
     sky.uT.value = t; sky.uD.value = dawn; dustU.uT.value = coneU.uT.value = t; for (const p of W.puddles) p.U.uT.value = t; if (W.car) W.car.key.rotation.y = t * 5; W.stirs = Math.max(0, W.stirs - dt * 0.5); if (o.day) { moon.color.set(o.sun ?? 0xfff0d6); moon.intensity = 3.3; hemi.intensity = 1.55; hemi.color.setRGB(0.62, 0.72, 0.95); const ty = Math.round(focus.y / 6) * 6; moon.target.position.set(Math.round(focus.x / 4) * 4, ty, Math.round(focus.z / 4) * 4); moon.position.copy(moon.target.position).add(tmp.set(74, 84, -58)); return; }
-    const d2 = dawn * dawn; moon.color.setRGB(0.62 + d2 * 0.38, 0.73 + d2 * 0.02, 1 - d2 * 0.5); moon.intensity = 2.4 + d2 * 3.2; hemi.intensity = 1.5 + d2 * 1.1; hemi.color.setRGB(0.34 + d2 * 0.4, 0.45 + d2 * 0.2, 0.72);
+    const d2 = dawn * dawn; moon.color.setRGB(0.62 + d2 * 0.38, 0.73 + d2 * 0.02, 1 - d2 * 0.5); moon.intensity = 2.4 + d2 * 3.2; hemi.intensity = 1.5 + d2 * 1.1; hemi.color.setRGB(0.34 + d2 * 0.4, 0.45 + d2 * 0.2, 0.72); if (W.dark) { moon.intensity *= 0.8; hemi.intensity *= W.dark; fill.intensity = 1500 * W.dark; upper.intensity = 520 * W.dark; }
     const ty = Math.round(focus.y / 6) * 6; moon.target.position.set(Math.round(focus.x / 4) * 4, ty, Math.round(focus.z / 4) * 4); moon.position.copy(moon.target.position).add(tmp.set(74, 78 - d2 * 22, -62));
   };
   if (o.day) { fill.intensity = 420; upper.intensity = 620; W.day = 1; upper.color.set(0xe4ecff); scene.fog.color.set(0x54637c); } else scene.fog.color.set(0x0a1122);

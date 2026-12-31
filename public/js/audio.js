@@ -51,6 +51,7 @@ export class Sound {
   unclack() { this.noise(0.03, 0.16, 2300, { q: 2 }); }
   thud() { this.tone(110, 0.25, 0.32, { to: 45 }); this.noise(0.12, 0.2, 500, {}); }
   note(i = 0) { this.tone([392, 523, 659, 784][i] || 440, 0.4, 0.13, { type: 'triangle', wet: 0.5 }); }
+  key(i = 0) { const f = 261.6 * Math.pow(2, [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19][i % 12] / 12); this.tone(f, 1.3, 0.2, { type: 'triangle', wet: 0.5 }); this.tone(f * 2, 0.8, 0.06, { wet: 0.5 }); this.noise(0.02, 0.05, 2400); }
   buzz() { this.tone(130, 0.35, 0.12, { type: 'square', to: 110 }); }
   warn() { for (const i of [0, 1]) this.tone(587, 0.16, 0.08, { type: 'triangle', at: i * 0.22, wet: 0.5 }); }
   alert() { this.tone(988, 0.5, 0.1, { type: 'triangle', wet: 0.6 }); this.tone(1047, 0.5, 0.07, { type: 'triangle', wet: 0.6 }); }
