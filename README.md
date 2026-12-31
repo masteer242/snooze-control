@@ -1,6 +1,6 @@
 # Snooze Control
 
-A 3D co-op puzzle platformer. Tiny repair robots, ten giant desks. Play solo, as a pair or as a crew of four.
+A 3D co-op puzzle platformer. Tiny repair robots, twenty giant desks. Play solo, as a pair or as a crew of four.
 
 ## How it goes online
 Cloudflare is connected to this repository, so every push to `main` updates the site.
@@ -13,7 +13,8 @@ To play together: open the site, choose Pair or Crew of four, open a room and se
 ## What is what
 - `worker.js`: room server. One room per code, four players at most, nothing is stored
 - `public/js/main.js`: rules, controls, camera, menus and the lobby
-- `public/js/levels.js`, `bedroom.js`: the ten levels
+- `public/js/levels.js`, `bedroom.js`: levels 1 to 10
+- `public/js/levels2.js`: levels 11 to 20
 - `public/js/puzzle.js`: plates, pencil bridges, lifts, codes, relays, levers and weights
 - `public/js/riddles.js`: passwords, phone numbers, tunes and other clue sets
 - `public/js/state.js`: robot roles and shared progress
